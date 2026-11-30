@@ -1,11 +1,11 @@
-<!doctype html>
+<!doctype html><!-- web/index.html -->
 <html lang="ja">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PikDro HUD｜配達オファーの単価を、ひと目で。</title>
-  <meta name="description" content="PikDro HUDは、Uber Driverのオファーからキロ単価・分単価・時給換算などを端末内で計算し、コンパクトなHUDで表示するAndroid向け判断補助ツールです。">
-  <meta name="theme-color" content="#05070a">
+  <title>PikDro HUD｜配達オファーの単価を、瞬時に可視化。</title>
+  <meta name="description" content="PikDro HUDは、Uber Driverのオファーからキロ単価・分単価・時給換算・ペース・消費量を端末内で自動計算し、コンパクトなHUDとローカル通知で表示するAndroid向け判断補助ツールです。警告回避インストール手順を実機画面で分かりやすく案内します。">
+  <meta name="theme-color" content="#04070d">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://shogot62.github.io/pikdro-hud-demo-release/">
   <link rel="icon" type="image/png" href="./favicon.png">
@@ -13,364 +13,917 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:site_name" content="PikDro HUD">
-  <meta property="og:title" content="PikDro HUD｜配達オファーの単価を、ひと目で。">
-  <meta property="og:description" content="キロ単価・分単価・時給換算を、配達アプリの上にコンパクト表示。Android向け無料ベータ版。">
+  <meta property="og:title" content="PikDro HUD｜配達オファーの単価を、瞬時に可視化。">
+  <meta property="og:description" content="完全ローカルOCRでキロ単価・分単価・時給換算を算出。単価通知・オファーまとめ対応のAndroid向け無料ベータ版。">
   <meta property="og:url" content="https://shogot62.github.io/pikdro-hud-demo-release/">
   <meta property="og:image" content="https://shogot62.github.io/pikdro-hud-demo-release/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="PikDro HUDのロゴとキロ単価HUD">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./assets/css/site.css?v=20260727-3">
+  <link rel="stylesheet" href="./assets/css/site.css?v=20261130-2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "PikDro HUD",
+    "name": "PikDro HUD Demo",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Android 11 or later",
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"},
-    "description": "Uber Driverのオファー判断を補助するAndroid向けHUD"
+    "downloadUrl": "https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk",
+    "description": "Uber Driverのオファー判断を補助する完全ローカル処理のAndroid向け単価HUDツール"
   }
   </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">本文へ移動</a>
 
-  <div class="motion-stage" aria-hidden="true">
-    <div class="sky-layer layer-far"></div>
-    <div class="horizon-glow"></div>
-    <div class="ridge ridge-far"></div>
-    <div class="ridge ridge-near"></div>
-    <div class="road-plane">
-      <div class="road-center"></div>
-      <div class="road-edge road-edge-left"></div>
-      <div class="road-edge road-edge-right"></div>
-    </div>
-    <div class="road-markers">
-      <i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i>
-      <i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i>
-    </div>
-    <div class="speed-particles" id="speed-particles"></div>
-    <div class="fog-layer"></div>
+  <!-- すりガラス用アンビエント光源＋多層パララックスステージ -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="ambient-aurora"></div>
+    <div class="ambient-orb orb-1" data-bg-parallax="-0.14"></div>
+    <div class="ambient-orb orb-2" data-bg-parallax="0.18"></div>
+    <div class="ambient-orb orb-3" data-bg-parallax="-0.24"></div>
+    <div class="ambient-orb orb-4" data-bg-parallax="0.12"></div>
+    <div class="glass-shard shard-1" data-bg-parallax="-0.28"></div>
+    <div class="glass-shard shard-2" data-bg-parallax="0.22"></div>
+    <div class="glass-shard shard-3" data-bg-parallax="-0.18"></div>
+    <div class="ambient-grain"></div>
   </div>
 
   <header class="site-header" id="site-header">
-    <a class="brand-link" href="#hero" aria-label="PikDro HUD トップへ">
-      <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="40" height="40">
-      <span>PikDro HUD</span>
-    </a>
-    <nav class="global-nav" aria-label="メインナビゲーション">
-      <a href="#metrics">表示内容</a>
-      <a href="#setup">導入方法</a>
-      <a href="#privacy">データの扱い</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <a class="header-cta" href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk">APKを入手</a>
+    <div class="header-shell">
+      <a class="brand-link" href="#hero" aria-label="PikDro HUD トップへ">
+        <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="36" height="36" fetchpriority="high" decoding="async">
+        <span class="brand-word">PikDro <strong>HUD</strong></span>
+        <span class="brand-badge">DEMO</span>
+      </a>
+      <nav class="global-nav" aria-label="メインナビゲーション">
+        <a href="#whats-new">新機能</a>
+        <a href="#features">HUD機能</a>
+        <a href="#install-guide">導入ガイド</a>
+        <a href="#specs">仕様・権限</a>
+        <a href="#changelog">更新履歴</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="header-cta" data-release-apk-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-16v8.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V4h1z"/></svg>
+        <span>APKを入手</span>
+      </a>
+    </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
   </header>
 
   <main id="main-content">
-    <section class="scene-section hero-section" id="hero" data-scene="hero" aria-labelledby="hero-title">
-      <div class="scene-panel">
-        <div class="section-shell hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="signal-dot"></span>Android向け・現在無料ベータ版</p>
-            <h1 id="hero-title">配達オファーの単価を、<br><span>ひと目で。</span></h1>
-            <p class="lead">金額・距離・予定時間から、キロ単価、分単価、時給換算を端末内で計算。配達アプリの上に、判断に必要な数字だけを表示します。</p>
-            <div class="hero-actions">
-              <a class="button button-primary" href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk">
-                <span>APKを直接ダウンロード</span><small>Android 11以降</small>
-              </a>
-              <a class="button button-secondary" href="https://github.com/shogot62/pikdro-hud-demo-release">
-                GitHubで公開情報を確認
-              </a>
-            </div>
-            <p class="download-note">APKはアプリ本体、GitHubはリリースノート・過去版・公開文書・SHA-256確認用です。</p>
-            <p class="download-note"><strong>ダウンロード・インストール時に警告が表示される場合があります。</strong><br><a href="#download-security">アプリの動作と確認状況</a>をご確認ください。</p>
+    <!-- ==================== 1. HERO SECTION ==================== -->
+    <section class="hero-section" id="hero" aria-labelledby="hero-title">
+      <div class="section-shell hero-grid">
+        <div class="hero-copy parallax-layer" data-parallax="0.14">
+          <div class="version-pill glass-chip">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Latest <strong data-release-tag>最新版</strong></span>
+            <span class="pill-sep" aria-hidden="true">•</span>
+            <span>Android 11+ / 無料ベータ版</span>
           </div>
-          <div class="hero-visual visual-depth" data-parallax="0.9">
-            <div class="phone-frame" aria-label="PikDro HUDの表示例">
-              <div class="phone-status"><span>9:41</span><span>● ● ▰</span></div>
-              <div class="map-surface" aria-hidden="true">
-                <i class="map-road road-a"></i><i class="map-road road-b"></i><i class="map-road road-c"></i>
-                <span class="map-pin"></span>
+
+          <h1 id="hero-title">配達オファーの単価を、<br><span class="accent-gradient">瞬時に可視化。</span></h1>
+
+          <p class="hero-lead">
+            金額・距離・予定時間を端末内OCRで読み取り、<strong>キロ単価・分単価・時給換算・配達ペース・消費燃料/カロリー</strong>を即座に計算。Uber Driverの上に透き通るHUD計器として重ねて表示します。
+          </p>
+
+          <ul class="telemetry-tags" aria-label="主な特徴">
+            <li class="glass-chip">完全ローカルOCR処理</li>
+            <li class="glass-chip">自動タップ・自動操作なし</li>
+            <li class="glass-chip">単価通知＆オファーまとめ対応</li>
+          </ul>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" data-release-apk-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk">
+              <span class="btn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-16v8.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V4h1z"/></svg>
+              </span>
+              <span class="btn-text">
+                <strong>PikDro-HUD-demo.apk を入手</strong>
+                <small data-release-meta-line>最新版 • Android 11以降</small>
+              </span>
+            </a>
+            <a class="btn btn-secondary glass-btn" href="#install-guide">
+              <span>警告回避インストール手順を見る</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="m12 4-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+            </a>
+          </div>
+
+          <div class="hero-meta-bar">
+            <a class="meta-link" data-release-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest" target="_blank" rel="noopener noreferrer">リリースノート (GitHub)</a>
+            <span aria-hidden="true">·</span>
+            <a class="meta-link" href="#warning-transparency">ダウンロード / Play プロテクト警告の確認</a>
+          </div>
+        </div>
+
+        <!-- 右カラム：実コード準拠 インタラクティブ HUD コックピット・ショーケース -->
+        <div class="hero-showcase parallax-layer" data-parallax="-0.22" data-pointer-depth="14">
+          <div class="cockpit-panel glass-surface">
+            <div class="cockpit-toolbar">
+              <span class="cockpit-label">LIVE HUD SIMULATOR <small>view_hud_overlay.xml 準拠</small></span>
+              <div class="sim-controls" role="group" aria-label="HUD表示シミュレーション切替">
+                <div class="sim-group" role="group" aria-label="オファー評価プリセット">
+                  <button type="button" class="sim-btn is-active" data-preset="high">高評価</button>
+                  <button type="button" class="sim-btn" data-preset="standard">標準</button>
+                  <button type="button" class="sim-btn" data-preset="low">低評価</button>
+                </div>
+                <div class="sim-group" role="group" aria-label="HUD表示形態と車両">
+                  <button type="button" class="sim-btn" id="sim-collapse-btn" aria-expanded="true">折り畳み</button>
+                  <button type="button" class="sim-btn" id="sim-vehicle-btn">車/バイク</button>
+                </div>
               </div>
-              <div class="hud hud-blue" role="img" aria-label="高評価のキロ単価HUD表示例">
-                <div class="hud-head">
-                  <span class="hud-brand">PikDro HUD</span>
-                  <span class="hud-tools" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z"/></svg>
-                    <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </div>
+
+            <div class="driver-stage" data-eval="high" id="hero-driver-stage">
+              <div class="stage-map" aria-hidden="true">
+                <div class="map-glow-spot"></div>
+                <div class="map-artery artery-1"></div>
+                <div class="map-artery artery-2"></div>
+                <div class="map-artery artery-3"></div>
+                <div class="map-route"></div>
+                <span class="map-node node-pickup"></span>
+                <span class="map-node node-drop"></span>
+              </div>
+
+              <!-- 実アプリ準拠 PikDro HUD オーバーレイ -->
+              <div class="hud-overlay-real" id="hero-hud-card" data-eval="high" data-collapsed="false">
+                <div class="hud-header-row">
+                  <span class="hud-brand-text" id="hud-brand-text">PikDro HUD</span>
+                  <span class="hud-summary-line" id="hud-summary-line">km:¥283 | 分:¥37.78 | 時:¥2,267</span>
+                  <div class="hud-header-actions">
+                    <button type="button" class="hud-icon-btn" id="hud-card-toggle" aria-label="HUDを折り畳む・展開する">
+                      <img src="./assets/app/ui/ic-expand-less.svg" alt="" width="18" height="18" id="hud-card-toggle-icon">
+                    </button>
+                    <span class="hud-icon-btn hud-icon-static" aria-hidden="true">
+                      <img src="./assets/app/ui/ic-close.svg" alt="" width="18" height="18">
+                    </span>
+                  </div>
+                </div>
+
+                <div class="hud-details-body" id="hud-details-body">
+                  <div class="hud-main-label">キロ単価：</div>
+                  <div class="hud-main-value" id="hud-main-value">¥283</div>
+                  <div class="hud-divider"></div>
+
+                  <div class="hud-sub-grid">
+                    <div class="hud-sub-cell">
+                      <span class="hud-sub-label">分単価：</span>
+                      <strong class="hud-sub-value" id="hud-sub1-value">¥37.78</strong>
+                    </div>
+                    <div class="hud-sub-cell is-right">
+                      <span class="hud-sub-label">時給換算：</span>
+                      <strong class="hud-sub-value" id="hud-sub2-value">¥2,267</strong>
+                    </div>
+                  </div>
+
+                  <div class="hud-divider"></div>
+
+                  <div class="hud-footer-grid">
+                    <div class="hud-foot-item">
+                      <span class="hud-foot-label">ペース：</span>
+                      <strong class="hud-foot-value" id="hud-pace-value">3.3件/時</strong>
+                    </div>
+                    <div class="hud-foot-item is-right">
+                      <span class="hud-foot-label" id="hud-energy-label">消費燃料：</span>
+                      <strong class="hud-foot-value" id="hud-energy-value">0.03L</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ミニアイコン (MiniOverlayManager 準拠) -->
+              <div class="mini-hud-orb" title="ミニアイコン（タップで手動確認・長押しで設定）">
+                <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="PikDro HUDミニアイコン" width="46" height="46" decoding="async">
+              </div>
+
+              <!-- Uber Driver オファーカード再現 -->
+              <div class="uber-offer-mock" aria-label="読み取り対象のUber Driverオファー例">
+                <div class="uber-offer-top">
+                  <span class="uber-offer-tag">配達</span>
+                  <span class="uber-offer-price" id="sim-offer-price">¥680</span>
+                  <span class="uber-offer-meta" id="sim-offer-meta">18分 (2.4 km)</span>
+                </div>
+                <div class="uber-offer-lines">
+                  <div class="uber-line-row"><i class="dot"></i><span>ピックアップ先店舗エリア</span></div>
+                  <div class="uber-line-row"><i class="sq"></i><span>ドロップオフ先エリア</span></div>
+                </div>
+                <div class="uber-accept-bar">配達（確認のみ・自動タップなし）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. WHAT'S NEW SECTION ==================== -->
+    <section class="content-section" id="whats-new" aria-labelledby="whats-new-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">WHAT'S NEW</p>
+          <h2 id="whats-new-title">初回公開版から進化した、<br><span>最新の主要機能</span>。</h2>
+          <p class="section-lead">現場フィードバックを反映し、表示応答速度・夜間認識率・通知機能・まとめ画像生成を継続的に強化しています。</p>
+        </div>
+
+        <div class="whats-new-grid">
+          <!-- 新機能1：単価通知 -->
+          <article class="feature-showcase-card glass-surface reveal-item parallax-layer" data-parallax="0.16">
+            <div class="card-meta">
+              <span class="tag-version">通知機能</span>
+              <span class="tag-category">NEW</span>
+            </div>
+            <h3>単価通知（カスタムローカル通知）</h3>
+            <p>ヘッドライン（1〜2項目）とディスクリプション（0〜3項目）の並び順を自由にカスタマイズし、通知シェードやスマートウォッチ側でも単価を確認できます。</p>
+            <div class="android-notif-mock" aria-label="Androidの単価通知イメージ">
+              <div class="notif-head">
+                <span class="notif-app-icon" aria-hidden="true"></span>
+                <span class="notif-app-name">PikDro HUD Demo</span>
+                <span class="notif-time">たった今</span>
+              </div>
+              <div class="notif-title">￥680｜￥283/km</div>
+              <div class="notif-body">2.4km・18分・￥2,267/時</div>
+            </div>
+          </article>
+
+          <!-- 新機能2：オファーまとめ画像 -->
+          <article class="feature-showcase-card glass-surface reveal-item parallax-layer" data-parallax="-0.16">
+            <div class="card-meta">
+              <span class="tag-version">画像保存</span>
+              <span class="tag-category">NEW</span>
+            </div>
+            <h3>オファーまとめ画像の自動生成</h3>
+            <p>「オファーまとめ」をONにすると、HUD監視をOFFにした際に稼働中のオファー情報を一覧カード画像へ自動生成。ギャラリーからの手動生成（最大12件/ページ分割）にも対応。</p>
+            <div class="compact-summary-mock" aria-label="オファーまとめ画像の表示イメージ">
+              <div class="cs-top">
+                <span class="cs-brand"><i aria-hidden="true"></i>PikDro HUD</span>
+                <span class="cs-count">2 件</span>
+              </div>
+              <div class="cs-row is-high">
+                <span class="cs-date">2026/11/30 12:14</span>
+                <div class="cs-metrics">
+                  <strong>￥680 <span>￥283/km</span></strong>
+                  <small>2.4km　18分　￥2,267/時</small>
+                </div>
+              </div>
+              <div class="cs-row is-std">
+                <span class="cs-date">2026/11/30 12:41</span>
+                <div class="cs-metrics">
+                  <strong>￥500 <span>￥100/km</span></strong>
+                  <small>5.0km　20分　￥1,500/時</small>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 新機能3：最短応答 & 夜間ダークモード -->
+          <article class="feature-showcase-card glass-surface reveal-item parallax-layer" data-parallax="0.14">
+            <div class="card-meta">
+              <span class="tag-version">応答速度・安定性</span>
+              <span class="tag-category">TUNED</span>
+            </div>
+            <h3>最短応答表示＆夜間・ダークモード強化</h3>
+            <p>画像保存処理をHUD描画から非同期分離して表示待ちを解消。オファー出現から自動表示までの経路を最短化し、夜間・ダークモードでの自動表示率と非オファー画面での誤表示抑止を改善しました。</p>
+            <ul class="mini-checklist">
+              <li>HUD描画を優先し画像保存はバックグラウンド実行</li>
+              <li>非オファー画面・認証画面・配達履歴での誤作動を抑止</li>
+              <li>低負荷なビジュアルチェックでバッテリー消費を抑制</li>
+            </ul>
+          </article>
+
+          <!-- 新機能4：クエスト・重畳・画像ビューア -->
+          <article class="feature-showcase-card glass-surface reveal-item parallax-layer" data-parallax="-0.14">
+            <div class="card-meta">
+              <span class="tag-version">OCR・画像操作</span>
+              <span class="tag-category">UPGRADED</span>
+            </div>
+            <h3>クエスト報酬・重畳OCR＆軽量ビューア</h3>
+            <p>クエスト報酬欄を含むカードの報酬抽出、Google Mapsなど別ウィンドウ重畳時の正確な時間・距離優先判定、通貨記号補正、距離小数点補正時のアンバー強調表示（<code>キロ単価(補正)：</code>）、拡大ビューアのズーム・ドラッグ軽量化を実現。</p>
+            <div class="ocr-badge-strip">
+              <span>クエスト報酬抽出</span>
+              <span>重畳ウィンドウ対応</span>
+              <span>小数点補正表示</span>
+              <span>最大200枚・フィルタ保持</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. CORE FEATURES SECTION ==================== -->
+    <section class="content-section section-glass-band" id="features" aria-labelledby="features-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">CORE TELEMETRY ENGINE</p>
+          <h2 id="features-title">判断に必要な情報を、<br><span>安全で迷わないUI</span>に凝縮。</h2>
+          <p class="section-lead">欠損値を「0」で補完せず算出不可を明示する誠実な設計と、色だけに依存しないラベル併記を徹底しています。</p>
+        </div>
+
+        <!-- 単価計算パイプライン -->
+        <div class="pipeline-strip reveal-item">
+          <div class="pipe-node glass-surface parallax-layer" data-parallax="0.16">
+            <span class="pipe-step">01. LOCAL CAPTURE</span>
+            <strong>オファー画面だけを取得</strong>
+            <p>アクセシビリティ検知時のみ <code>takeScreenshot()</code> で対象領域をクロップ。</p>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true">→</div>
+          <div class="pipe-node glass-surface parallax-layer" data-parallax="-0.08">
+            <span class="pipe-step">02. ON-DEVICE OCR</span>
+            <strong>金額・距離・時間を抽出</strong>
+            <p><code>¥680</code> / <code>2.4 km</code> / <code>18 分</code> を外部送信せず端末内で認識。</p>
+          </div>
+          <div class="pipe-arrow" aria-hidden="true">→</div>
+          <div class="pipe-node glass-surface is-accent parallax-layer" data-parallax="0.16">
+            <span class="pipe-step">03. HUD OVERLAY</span>
+            <strong>単価・ペース・消費量を即時描画</strong>
+            <p><code>¥283/km</code>・<code>¥37.78/分</code>・<code>¥2,267/時</code>・<code>3.3件/時</code>・<code>0.03L</code>。</p>
+          </div>
+        </div>
+
+        <!-- 評価カラーと拡張機能 -->
+        <div class="core-grid">
+          <div class="core-panel glass-surface reveal-item parallax-layer" data-parallax="0.12">
+            <h3>7段階連続グラデーション評価枠線</h3>
+            <p>基準値（低・標準・高）を設定すると、HUD外枠の色と発光が単価に応じて滑らかに変化します。選択指標はキロ単価・分単価・時給換算から選択可能です。</p>
+            <div class="spectrum-bar" role="img" aria-label="低評価の赤から標準の白、高評価の青へ変化する連続グラデーション"></div>
+            <div class="spectrum-labels">
+              <span><strong>低評価</strong><small>¥80/km 以下</small></span>
+              <span><strong>標準</strong><small>¥100/km</small></span>
+              <span><strong>高評価</strong><small>¥150/km 以上</small></span>
+            </div>
+            <p class="core-subnote">初期基準：キロ単価 80 / 100 / 150｜分単価 20 / 25 / 35｜時給 1,200 / 1,500 / 2,000</p>
+          </div>
+
+          <div class="core-panel glass-surface reveal-item parallax-layer" data-parallax="-0.12">
+            <h3>車両別計算・音声読み上げ・ミニアイコン</h3>
+            <dl class="capability-list">
+              <div>
+                <dt>車両5種 &amp; 燃料・カロリー計算</dt>
+                <dd>車/バイクは燃費設定（km/L）から消費燃料を、電動自転車・ママチャリ・クロス/ロードバイク・徒歩は体重設定（未入力時60kg）から消費カロリー（kcal）を算出。</dd>
+              </div>
+              <div>
+                <dt>音声読み上げ（TTS）＆テンプレート</dt>
+                <dd><code>{price}</code> <code>{distance}</code> <code>{time}</code> <code>{km_rate}</code> <code>{min_rate}</code> <code>{hour_rate}</code> <code>{fuel_cost}</code> <code>{dph}</code> のタグを組み合わせ、テスト再生も可能。</dd>
+              </div>
+              <div>
+                <dt>フローティング ミニアイコン</dt>
+                <dd><strong>短押し</strong>：現在の画面を手動チェック／<strong>ドラッグ</strong>：任意の位置へ移動／<strong>長押し</strong>：設定画面を開く。</dd>
+              </div>
+              <div>
+                <dt>確認用画像・結合・QR共有</dt>
+                <dd>確認用ROI画像の保存（初期OFF・最大200枚）、トリミング・縦結合・単価付き画像結合、設定内のオフラインQR共有を搭載。</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. INTERACTIVE INSTALL GUIDE ==================== -->
+    <section class="content-section install-section" id="install-guide" aria-labelledby="install-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">INTERACTIVE INSTALL GUIDE</p>
+          <h2 id="install-title">警告が出ても迷わない。<br><span>実機イメージで分かる</span>インストール手順。</h2>
+          <p class="section-lead">Google Play 外から配布されるデモ版APKでは、ChromeやPlay プロテクトの確認画面が表示される場合があります。実際の画面遷移とタップ箇所をアニメーションで確認できます。</p>
+        </div>
+
+        <div class="install-stage-grid" id="install-guide-root">
+          <!-- 左カラム：Androidスマートフォン モック -->
+          <div class="phone-column parallax-layer" data-parallax="-0.14" data-pointer-depth="10">
+            <div class="phone-device" aria-label="Androidスマートフォン操作シミュレーション">
+              <span class="phone-hw-btn btn-power" aria-hidden="true" title="電源ボタン"></span>
+              <span class="phone-hw-btn btn-volume" aria-hidden="true" title="音量ボタン"></span>
+
+              <div class="phone-bezel">
+                <div class="phone-speaker" aria-hidden="true"></div>
+                <div class="phone-camera-hole" aria-hidden="true"><span></span></div>
+
+                <!-- スクリーン領域 -->
+                <div class="phone-screen" id="phone-screen" data-step="1" data-phase="a">
+                  <div class="android-statusbar" aria-hidden="true">
+                    <span class="sb-time">12:30</span>
+                    <span class="sb-icons">
+                      <svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M12 3C7.79 3 3.7 4.41.38 6.79L12 21.25 23.62 6.79C20.3 4.41 16.21 3 12 3z"/></svg>
+                      <svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M2 22h20V2L2 22z"/></svg>
+                      <span class="sb-bat">88%</span>
+                    </span>
+                  </div>
+
+                  <!-- 画面ステージ群 (Step 1〜6) -->
+                  <div class="phone-scenes">
+                    <!-- STEP 1: APKダウンロード開始 -->
+                    <div class="px-scene" data-scene-step="1">
+                      <div class="chrome-bar">
+                        <span class="chrome-lock">🔒</span>
+                        <span class="chrome-url">shogot62.github.io/pikdro-hud-demo-release</span>
+                      </div>
+                      <div class="px-lp-card">
+                        <div class="px-lp-brand">
+                          <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="34" height="34">
+                          <div>
+                            <strong>PikDro HUD Demo</strong>
+                            <small data-release-phone-meta>最新版 • Android 11+</small>
+                          </div>
+                        </div>
+                        <p class="px-lp-file">配布ファイル: <code>PikDro-HUD-demo.apk</code>（<span data-release-apk-size>APK</span>）</p>
+                        <div class="px-dl-cta is-target" data-hotspot="step1-dl">
+                          <span>APKを直接ダウンロード</span>
+                          <small>PikDro-HUD-demo.apk</small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- STEP 2: Chrome警告の回避 -->
+                    <div class="px-scene" data-scene-step="2">
+                      <div class="chrome-bar">
+                        <span class="chrome-lock">🔒</span>
+                        <span class="chrome-url">github.com/.../PikDro-HUD-demo.apk</span>
+                      </div>
+                      <div class="px-dim-backdrop">
+                        <div class="px-material-dialog">
+                          <div class="px-dialog-icon is-warn">!</div>
+                          <h4>有害なファイルの可能性があります</h4>
+                          <p><strong>PikDro-HUD-demo.apk</strong>（<span data-release-apk-size>APK</span>）をこのままダウンロードしますか？</p>
+                          <div class="px-dialog-actions">
+                            <span class="px-btn-ghost px-avoid">キャンセル</span>
+                            <span class="px-btn-primary is-target" data-hotspot="step2-continue">ダウンロードを続行</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- STEP 3: ダウンロード完了通知 & 開く -->
+                    <div class="px-scene" data-scene-step="3">
+                      <div class="chrome-bar">
+                        <span class="chrome-lock">🔒</span>
+                        <span class="chrome-url">shogot62.github.io/pikdro-hud-demo-release</span>
+                      </div>
+                      <div class="px-toast-banner">
+                        <div class="px-toast-check">✓</div>
+                        <div class="px-toast-copy">
+                          <strong>ファイルのダウンロードが完了</strong>
+                          <small>PikDro-HUD-demo.apk（<span data-release-apk-size>完了</span>）</small>
+                        </div>
+                        <span class="px-toast-open is-target" data-hotspot="step3-open">開く</span>
+                      </div>
+                      <div class="px-helper-sheet">
+                        <strong>初回インストール時の補足</strong>
+                        <p>「このソースからのアプリを許可」ダイアログが出た場合は、Chromeの<strong>「この提供元のアプリを許可」</strong>をONにして戻ります。</p>
+                        <div class="px-perm-toggle">
+                          <span>Chrome からの不明なアプリ</span>
+                          <span class="px-mini-switch is-on"><i></i></span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- STEP 4: Play プロテクトのブロック回避（2フェーズ：詳細 ∨ → インストールする） -->
+                    <div class="px-scene" data-scene-step="4">
+                      <div class="px-play-protect">
+                        <div class="pp-shield" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm1 14h-2v-2h2v2zm0-4h-2V7h2v4z"/></svg>
+                        </div>
+                        <h4>有害なアプリをブロックしました</h4>
+                        <p class="pp-sub">アプリ「PikDro HUD Demo」はGoogle Playプロテクトで確認されていません。</p>
+
+                        <button type="button" class="pp-details-toggle is-phase-a-target" tabindex="-1" aria-hidden="true">
+                          <span class="pp-chevron-text">詳細</span>
+                          <span class="pp-chevron-glyph">∨</span>
+                        </button>
+
+                        <div class="pp-expanded-area">
+                          <p class="pp-expanded-note">デベロッパーを確認したうえで導入を続行する場合のみ以下をタップします。</p>
+                          <div class="pp-install-anyway is-phase-b-target">
+                            インストールする
+                          </div>
+                        </div>
+
+                        <div class="pp-ok-row">
+                          <span class="pp-avoid-tag">✕ ここは押さない</span>
+                          <div class="pp-ok-btn">OK</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- STEP 5: インストール完了 -->
+                    <div class="px-scene" data-scene-step="5">
+                      <div class="px-installer-done">
+                        <div class="px-installer-head">
+                          <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="34" height="34">
+                          <div>
+                            <strong>PikDro HUD Demo</strong>
+                            <small data-release-phone-pkg>net.pikdro.hud.demo • 最新版</small>
+                          </div>
+                        </div>
+                        <div class="px-installer-body">
+                          <div class="px-done-circle">✓</div>
+                          <h4>アプリをインストールしました</h4>
+                          <p>次でアプリを開き、アクセシビリティとオーバーレイ権限を設定します。</p>
+                        </div>
+                        <div class="px-installer-footer">
+                          <span class="px-btn-ghost">完了</span>
+                          <span class="px-btn-primary is-target" data-hotspot="step5-open">開く</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- STEP 6: 実アプリ起動 & HUDオーバーレイ動作 (MainActivity.kt 実コード準拠) -->
+                    <div class="px-scene" data-scene-step="6">
+                      <div class="px-app-real">
+                        <div class="px-app-header">
+                          <strong>PikDro HUD</strong>
+                          <small>認知的アクセシビリティ支援HUD</small>
+                        </div>
+
+                        <div class="px-app-panel is-active-glow">
+                          <div class="px-panel-head">アクション</div>
+                          <div class="px-panel-body">
+                            <div class="px-switch-row">
+                              <span>HUD有効化</span>
+                              <span class="px-app-switch is-on"><i></i></span>
+                            </div>
+                            <div class="px-monitor-status">HUD監視状態: <strong>動作中</strong></div>
+                            <div class="px-app-blue-btn">Uber Driverを開く</div>
+                          </div>
+                        </div>
+
+                        <div class="px-app-panel">
+                          <div class="px-panel-head">表示設定 <span class="px-badge-muted">車/バイク</span></div>
+                        </div>
+                        <div class="px-app-panel">
+                          <div class="px-panel-head">通知設定 <span class="px-badge-ok">単価通知 ON</span></div>
+                        </div>
+                        <div class="px-app-panel">
+                          <div class="px-panel-head">画像保存設定 <span class="px-badge-ok">まとめ ON</span></div>
+                        </div>
+                        <div class="px-app-version" data-release-app-version>バージョン 最新版</div>
+
+                        <!-- Phase B でオーバーレイHUDが出現 -->
+                        <div class="px-floating-hud">
+                          <div class="px-fh-top">
+                            <span>PikDro HUD</span>
+                            <small>キロ単価：</small>
+                          </div>
+                          <div class="px-fh-val">¥283</div>
+                          <div class="px-fh-sub">分:¥37.78 ｜ 時:¥2,267</div>
+                        </div>
+                        <div class="px-floating-mini">
+                          <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="24" height="24">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 指カーソル & タップリップル -->
+                  <div class="tap-guide" id="tap-guide" aria-hidden="true">
+                    <span class="tap-ring"></span>
+                    <span class="tap-ripple"></span>
+                    <svg class="tap-finger" viewBox="0 0 32 32" width="28" height="28">
+                      <path fill="#ffffff" stroke="#05070a" stroke-width="1.8" d="M13 4a2.2 2.2 0 0 1 2.2 2.2v8.2l1.6-.6a2 2 0 0 1 2.6 1l.4.9 1.6-.5a2 2 0 0 1 2.5 1.3l.3.9 1.3-.3a1.9 1.9 0 0 1 2.3 1.5l.6 4.4c.4 3-1.8 6-4.8 6.4l-5.6.6a5.5 5.5 0 0 1-4.8-2l-4-4.7a2 2 0 0 1 2.9-2.8l1.7 1.6V6.2A2.2 2.2 0 0 1 13 4z"/>
+                    </svg>
+                  </div>
+
+                  <div class="android-navbar" aria-hidden="true"><span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右カラム：操作コントロール & 6ステップガイド -->
+          <div class="guide-controls-column parallax-layer" data-parallax="0.1">
+            <div class="guide-player-bar glass-surface">
+              <div class="player-buttons">
+                <button type="button" class="player-btn is-primary" id="guide-play-toggle">一時停止</button>
+                <button type="button" class="player-btn" id="guide-prev-btn" aria-label="前のステップへ">前へ</button>
+                <button type="button" class="player-btn" id="guide-next-btn" aria-label="次のステップへ">次へ</button>
+              </div>
+              <div class="speed-selector" role="group" aria-label="再生速度">
+                <button type="button" class="speed-btn" data-speed="0.75">0.75x</button>
+                <button type="button" class="speed-btn is-active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="1.5">1.5x</button>
+              </div>
+            </div>
+
+            <div class="active-step-banner glass-surface" aria-live="polite">
+              <div class="step-banner-top">
+                <span class="step-counter" id="guide-step-counter">STEP 1 / 6</span>
+                <span class="step-progress-pill"><span id="guide-progress-fill"></span></span>
+              </div>
+              <h3 id="guide-step-title">APKダウンロードを開始</h3>
+              <p id="guide-step-desc">ページのダウンロードボタンをタップし、最新版 PikDro-HUD-demo.apk の取得を開始します。</p>
+            </div>
+
+            <ol class="guide-step-list" aria-label="インストール手順ステップ一覧">
+              <li>
+                <button type="button" class="step-jump-btn glass-surface is-active" data-goto-step="1">
+                  <span class="step-index">01</span>
+                  <span class="step-copy">
+                    <strong>APKダウンロード開始</strong>
+                    <small><code>PikDro-HUD-demo.apk</code> の取得ボタンをタップ</small>
                   </span>
-                </div>
-                <div class="hud-main-label">キロ単価：</div>
-                <div class="hud-main-value">¥283</div>
-                <div class="hud-divider"></div>
-                <div class="hud-subs">
-                  <div><span>分単価：</span><strong>¥38</strong></div>
-                  <div><span>時給換算：</span><strong>¥2,267</strong></div>
-                </div>
-                <div class="hud-divider"></div>
-                <div class="hud-footer"><span>ペース： <strong>3.3件/時</strong></span><span>消費燃料： <strong>0.03L</strong></span></div>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-jump-btn glass-surface" data-goto-step="2">
+                  <span class="step-index">02</span>
+                  <span class="step-copy">
+                    <strong>Chrome警告の回避</strong>
+                    <small>「有害なファイルの可能性があります」で<strong>「ダウンロードを続行」</strong>をタップ</small>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-jump-btn glass-surface" data-goto-step="3">
+                  <span class="step-index">03</span>
+                  <span class="step-copy">
+                    <strong>ダウンロード完了から起動</strong>
+                    <small>完了通知の<strong>「開く」</strong>をタップ（初回はChromeの不明なアプリ許可をON）</small>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-jump-btn glass-surface is-key-step" data-goto-step="4">
+                  <span class="step-index">04</span>
+                  <span class="step-copy">
+                    <strong>Play プロテクトのブロック回避 <em class="key-badge">重要</em></strong>
+                    <small>目立つ<strong>「OK」は押さず</strong>、<strong>「詳細 ∨」</strong>をタップして展開 → <strong>「インストールする」</strong>をタップ</small>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-jump-btn glass-surface" data-goto-step="5">
+                  <span class="step-index">05</span>
+                  <span class="step-copy">
+                    <strong>インストール完了</strong>
+                    <small>「アプリをインストールしました」が表示されたら<strong>「開く」</strong>をタップ</small>
+                  </span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="step-jump-btn glass-surface" data-goto-step="6">
+                  <span class="step-index">06</span>
+                  <span class="step-copy">
+                    <strong>PikDro HUD 起動・実画面表示</strong>
+                    <small>権限設定後に<strong>「HUD有効化」</strong>をONにすると、実画面と単価HUDが動作します</small>
+                  </span>
+                </button>
+              </li>
+            </ol>
+
+            <div class="post-install-bar glass-surface">
+              <h4>インストール直後の初期設定（3ステップ）</h4>
+              <div class="post-steps">
+                <span><b>1.</b> アクセシビリティをON</span>
+                <span><b>2.</b> 他のアプリの上に表示をON</span>
+                <span><b>3.</b> HUD有効化ON → Uber Driverを起動</span>
               </div>
-              <div class="mini-icon">
-                <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="PikDro HUDミニアイコン">
+            </div>
+          </div>
+        </div>
+
+        <!-- 警告に関する案内（SHA-256欄なし・すりガラス案内カード） -->
+        <aside class="warning-verify-panel glass-surface reveal-item" id="warning-transparency" aria-labelledby="warning-verify-title">
+          <div class="warning-copy">
+            <h3 id="warning-verify-title">ダウンロード・インストール時の警告について</h3>
+            <p>Google Play ストア外からの配布となるため、Chromeの「有害なファイルの可能性があります」や Google Play プロテクトの「有害なアプリをブロックしました」が表示される場合があります。PikDro HUD Demoは端末内OCRのみで動作し、配達アプリの自動操作は一切行いません。安全性や警告解除を保証するものではありませんので、ご自身で判断できない場合はインストールを中止してください。</p>
+          </div>
+          <a class="btn btn-secondary glass-btn warning-link-btn" data-release-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest" target="_blank" rel="noopener noreferrer">
+            リリース詳細をGitHubで確認 ↗
+          </a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 5. SPECS, PERMISSIONS & PRIVACY ==================== -->
+    <section class="content-section section-glass-band" id="specs" aria-labelledby="specs-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">SPECS, PERMISSIONS &amp; PRIVACY</p>
+          <h2 id="specs-title">仕様・必要権限・<span>データの扱い</span>。</h2>
+          <p class="section-lead">アプリ本体の AndroidManifest と実装に基づき、実際に使用する権限とその目的を明確に開示します。</p>
+        </div>
+
+        <div class="specs-perm-grid">
+          <!-- アプリ仕様カード -->
+          <div class="spec-card glass-surface reveal-item parallax-layer" data-parallax="0.12">
+            <h3>リリース仕様（正本情報）</h3>
+            <dl class="spec-table">
+              <div><dt>アプリ表示名</dt><dd>PikDro HUD Demo</dd></div>
+              <div><dt>パッケージID</dt><dd><code>net.pikdro.hud.demo</code></dd></div>
+              <div><dt>最新バージョン</dt><dd><code data-release-tag>最新版</code> <span data-release-version-code></span></dd></div>
+              <div><dt>APKファイル名</dt><dd><code>PikDro-HUD-demo.apk</code> <span data-release-apk-size-paren></span></dd></div>
+              <div><dt>実用動作環境</dt><dd>Android 11（API 30）以降<small>※Gradle minSdk 26 / 画面取得API要件によりAndroid 11以降の端末で実機動作確認済</small></dd></div>
+              <div><dt>対応配達アプリ</dt><dd>Uber Driver のみ（v0.1）</dd></div>
+            </dl>
+          </div>
+
+          <!-- 権限と用途カード -->
+          <div class="spec-card glass-surface reveal-item parallax-layer" data-parallax="-0.12">
+            <h3>使用する権限と理由</h3>
+            <ul class="perm-list">
+              <li>
+                <span class="perm-badge is-required">必須</span>
+                <div>
+                  <strong>アクセシビリティサービス (<code>BIND_ACCESSIBILITY_SERVICE</code>)</strong>
+                  <p>Uber Driverのオファー画面候補を検知し、対象領域のOCR用スクリーンショットを取得するためだけに使用します。ボタン自動タップは行いません。</p>
+                </div>
+              </li>
+              <li>
+                <span class="perm-badge is-required">必須</span>
+                <div>
+                  <strong>他のアプリの上に表示 (<code>SYSTEM_ALERT_WINDOW</code>)</strong>
+                  <p>算出した単価HUDとミニアイコンを配達アプリの上に重ねて表示するために使用します。</p>
+                </div>
+              </li>
+              <li>
+                <span class="perm-badge is-optional">任意</span>
+                <div>
+                  <strong>通知の送信 (<code>POST_NOTIFICATIONS</code>)</strong>
+                  <p>設定で「単価通知」や「オファーまとめ」通知をONにした場合のみ、端末内ローカル通知を表示します。</p>
+                </div>
+              </li>
+              <li>
+                <span class="perm-badge is-demo">Demo専用</span>
+                <div>
+                  <strong>ネットワーク / アプリ内更新インストール (<code>INTERNET</code>, <code>REQUEST_INSTALL_PACKAGES</code>)</strong>
+                  <p>GitHub上の <code>update.json</code> 更新確認、ユーザー同意後のAPK取得・更新インストール、および明示操作時の診断ZIP送信にのみ使用します。</p>
+                </div>
+              </li>
+            </ul>
+            <div class="unused-perms">
+              <strong>使用しない権限：</strong>位置情報・通知リスナー（NotificationListener）・カメラ・マイク・連絡先・広範なストレージアクセスは一切要求しません。
+            </div>
+          </div>
+        </div>
+
+        <!-- データの扱い タブUI (modern-web-guidance tabs 準拠) -->
+        <div class="privacy-tabs-card glass-surface reveal-item" id="privacy">
+          <h3>データの扱い（処理の切り分け）</h3>
+          <div class="tabs-widget" data-tabs>
+            <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="データの扱い詳細">
+              <button type="button" role="tab" id="tab-local" aria-selected="true" focusgroupstart>通常処理（端末内）</button>
+              <button type="button" role="tab" id="tab-images" aria-selected="false">確認用画像</button>
+              <button type="button" role="tab" id="tab-diag" aria-selected="false">診断送信</button>
+              <button type="button" role="tab" id="tab-update" aria-selected="false">アプリ更新</button>
+            </div>
+            <div class="tab-panels">
+              <div role="tabpanel" id="panel-local" aria-labelledby="tab-local" tabindex="0">
+                <div class="tab-panel-inner">
+                  <span class="panel-kicker">ON-DEVICE ONLY</span>
+                  <h4>画面判定・文字読み取り・単価計算はすべて端末内で完結</h4>
+                  <p>オファー候補検知時だけスクリーンショットを取得し、金額・時間・距離のある範囲へ切り出して端末内ML Kit OCRを実行します。通常利用で画面データやOCRテキストを外部サーバーへ送信することはありません。パスワード・決済・アカウント・システム権限等の機微画面はキャプチャを抑止します。</p>
+                </div>
+              </div>
+              <div role="tabpanel" id="panel-images" aria-labelledby="tab-images" hidden="until-found">
+                <div class="tab-panel-inner">
+                  <span class="panel-kicker">OFF BY DEFAULT</span>
+                  <h4>確認用画像の保存は初期状態でOFF（最大200枚・アプリ外送信なし）</h4>
+                  <p>「オファー画像の保存」をONにした場合のみ、確認用OCR入力画像を端末の <code>Pictures/PikDro</code> へ非同期保存します。アプリ内で一覧・絞り込み・トリミング・縦結合・単価結合・削除が可能です。確認用画像は診断送信ZIPには含まれません。</p>
+                </div>
+              </div>
+              <div role="tabpanel" id="panel-diag" aria-labelledby="tab-diag" hidden="until-found">
+                <div class="tab-panel-inner">
+                  <span class="panel-kicker">EXPLICIT USER ACTION</span>
+                  <h4>診断ZIP送信は「アップロード」を押したときのみ実行</h4>
+                  <p>診断ログ設定は通常 <code>OFF</code> 推奨です。不具合調査のためにユーザーが明示的に「アップロードする」を押した場合のみ、端末情報や制限付き診断ログ・診断用画像を送信します（送信完了後に端末側の診断ログ等は削除）。コメント欄へ住所・店舗名・顧客名などの個人情報を入力しないでください。</p>
+                </div>
+              </div>
+              <div role="tabpanel" id="panel-update" aria-labelledby="tab-update" hidden="until-found">
+                <div class="tab-panel-inner">
+                  <span class="panel-kicker">SHA-256 VERIFIED</span>
+                  <h4>サイレント更新なし・整合性検証後に標準インストーラー起動</h4>
+                  <p>Demo版はGitHubの <code>update.json</code> を確認し、現在より新しい <code>versionCode</code> がある場合に案内します。APKダウンロードはユーザーが「ダウンロード」を選んだ後にのみ開始し、整合性検証が一致した場合のみAndroid標準インストーラーを起動します。</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
-        <a class="scroll-cue" href="#decision"><span>仕組みを見る</span><i></i></a>
       </div>
     </section>
 
-    <section class="scene-section" id="decision" data-scene="decision" aria-labelledby="decision-title">
-      <div class="scene-panel">
-        <div class="section-shell split-layout">
-          <div>
-            <p class="eyebrow">単価計算をもっと手軽に</p>
-            <h2 id="decision-title">オファーの単価を、<br>すぐ<span>自動計算</span>。</h2>
-            <p class="lead">金額・距離・予定時間を読み取り、キロ単価・分単価・時給換算を端末内で計算。頭の中で割り算をする手間を減らします。</p>
-          </div>
-          <div class="decision-flow visual-depth" data-parallax="0.55">
-            <div class="flow-step"><span>金額</span><strong>¥680</strong></div>
-            <div class="flow-step"><span>距離</span><strong>2.4km</strong></div>
-            <div class="flow-step"><span>予定時間</span><strong>18分</strong></div>
-            <div class="flow-arrow" aria-hidden="true">→</div>
-            <div class="flow-result"><span>キロ単価</span><strong>¥283</strong></div>
-          </div>
+    <!-- ==================== 6. CHANGELOG & FAQ ==================== -->
+    <section class="content-section" id="changelog" aria-labelledby="changelog-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">RELEASE HISTORY</p>
+          <h2 id="changelog-title">バージョン更新履歴</h2>
+          <p class="section-lead">GitHub Releases（<code>shogot62/pikdro-hud-demo-release</code>）の公開履歴に基づく変更点です。</p>
         </div>
-      </div>
-    </section>
 
-    <section class="scene-section" id="metrics" data-scene="metrics" aria-labelledby="metrics-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">HUDに表示する指標</p>
-          <h2 id="metrics-title">判断に必要な数字を、<span>ひとつのHUD</span>に。</h2>
-          <p class="lead compact">選択した指標を大きく、残りの指標とペース・消費量を同じHUD内に整理します。</p>
-          <div class="metric-cards">
-            <article class="metric-card"><span class="metric-symbol">km</span><h3>キロ単価</h3><p>報酬額 ÷ 配達距離。設定した評価基準に応じてHUDの枠色が変わります。</p></article>
-            <article class="metric-card"><span class="metric-symbol">min</span><h3>分単価・時給換算</h3><p>報酬額 ÷ 予定時間から、円/分と円/hを表示します。</p></article>
-            <article class="metric-card"><span class="metric-symbol">→</span><h3>ペース・消費量</h3><p>件数と時間から件/時を計算。車・バイクでは燃費設定から消費燃料を表示します。</p></article>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="evaluation" data-scene="evaluation" aria-labelledby="evaluation-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">評価色と音声</p>
-          <h2 id="evaluation-title"><span>色と読み上げ</span>で、確認をすばやく。</h2>
-          <p class="lead compact">評価対象と基準値は設定できます。色だけに頼らず、指標名と数値を必ず併記します。</p>
-          <div class="evaluation-layout">
-            <div class="hud-legend">
-              <div><i class="swatch swatch-red"></i><strong>低評価</strong><span>赤</span></div>
-              <div><i class="swatch swatch-yellow"></i><strong>低め</strong><span>黄系</span></div>
-              <div><i class="swatch swatch-white"></i><strong>標準</strong><span>白</span></div>
-              <div><i class="swatch swatch-green"></i><strong>高め</strong><span>緑系</span></div>
-              <div><i class="swatch swatch-blue"></i><strong>高評価</strong><span>青</span></div>
+        <ol class="changelog-list reveal-item" id="changelog-list">
+          <li class="glass-surface is-latest">
+            <div class="cl-head">
+              <span class="cl-tag" data-release-tag>最新版</span>
+              <span class="cl-badge">Latest</span>
             </div>
-            <div class="voice-card">
-              <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              <div><h3>音声読み上げ</h3><p>ON/OFF、テンプレート、テスト再生を設定できます。走行中の画面注視や操作を促す機能ではありません。</p></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+            <p>リリース履歴を読み込んでいます…（GitHubの<a data-release-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases" target="_blank" rel="noopener noreferrer">リリース一覧</a>もご覧いただけます）</p>
+          </li>
+        </ol>
 
-    <section class="scene-section" id="images" data-scene="images" aria-labelledby="images-title">
-      <div class="scene-panel">
-        <div class="section-shell split-layout image-feature-layout">
-          <div>
-            <p class="eyebrow">確認用画像</p>
-            <h2 id="images-title">保存して、並べて、<br><span>あとから</span>確かめる。</h2>
-            <p class="lead">保存をONにすると、HUD表示の読み取りに使用した確認用画像を最大200枚まで残せます。</p>
-            <ul class="feature-list">
-              <li><strong>画像一覧</strong><span>オファー画像と結合済み画像を絞り込み</span></li>
-              <li><strong>縦結合</strong><span>選んだ画像を縦に連結</span></li>
-              <li><strong>単価結合</strong><span>確認用画像にHUDの単価情報を付けて、1枚の画像として保存</span></li>
+        <details class="older-releases-accordion glass-surface" id="older-releases-accordion">
+          <summary>過去のバージョンを表示</summary>
+          <div class="older-releases-body">
+            <ul class="older-list" id="older-releases-list">
+              <li>公開リリース一覧は <a href="https://github.com/shogot62/pikdro-hud-demo-release/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> をご覧ください。</li>
             </ul>
           </div>
-          <div class="gallery-phone visual-depth" data-parallax="0.7" role="img" aria-label="画像一覧と縦結合の画面例">
-            <div class="gallery-head"><span>保存画像</span><button type="button" tabindex="-1">選択</button></div>
-            <div class="gallery-filters"><span class="selected">オファー</span><span>結合済み</span></div>
-            <div class="gallery-grid">
-              <div class="offer-thumb"><b>¥680</b><span>18分　2.4km</span></div>
-              <div class="offer-thumb"><b>¥520</b><span>16分　3.1km</span></div>
-              <div class="offer-thumb combined"><b>単価結合</b><span>PikDro HUD</span></div>
-              <div class="offer-thumb receipt"><b>縦結合</b><span>2枚</span></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="content-section section-glass-band" id="faq" aria-labelledby="faq-title">
+      <div class="section-shell">
+        <div class="section-header reveal-item parallax-layer" data-parallax="0.08">
+          <p class="eyebrow">FAQ &amp; TROUBLESHOOTING</p>
+          <h2 id="faq-title">よくある質問とトラブル対応</h2>
+        </div>
+
+        <div class="faq-accordion reveal-item">
+          <details class="glass-surface" open>
+            <summary>ChromeやPlay プロテクトで警告が出た場合はどうすればいいですか？</summary>
+            <div class="faq-answer">
+              <p>上の<a href="#install-guide">導入アニメーションガイド</a>のとおり、Chromeでは「ダウンロードを続行」、Play プロテクトの「有害なアプリをブロックしました」画面では<strong>「OK」を押さずに「詳細 ∨」→「インストールする」</strong>の順に操作します。判断できない場合はインストールを中止してください。</p>
             </div>
-            <div class="gallery-actions"><span>削除</span><span>トリミング</span><span>縦結合</span><span>単価結合</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="setup" data-scene="setup" aria-labelledby="setup-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">導入方法</p>
-          <h2 id="setup-title"><span>3つの準備</span>で、使い始める。</h2>
-          <div class="setup-steps">
-            <article><span>1</span><h3>APKをインストール</h3><p>最新APKを入手し、Android標準インストーラーの案内に従います。</p></article>
-            <article><span>2</span><h3>必要な権限を設定</h3><p>アクセシビリティと「他のアプリの上に表示」を有効にします。</p></article>
-            <article><span>3</span><h3>HUD有効化をON</h3><p>PikDro HUDへ戻り、HUD有効化をONにしてUber Driverを開きます。</p></article>
-          </div>
-          <p class="permission-note">通常利用に必要なのは、アクセシビリティと「他のアプリの上に表示」の設定です。位置情報、通知アクセス、カメラ、マイク、連絡先の権限は必要ありません。</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="control" data-scene="control" aria-labelledby="control-title">
-      <div class="scene-panel">
-        <div class="section-shell split-layout control-layout">
-          <div class="mini-demo visual-depth" data-parallax="0.55">
-            <div class="mini-orbit"></div>
-            <div class="mini-icon mini-icon-large"><img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="PikDro HUDミニアイコン"></div>
-            <span class="gesture gesture-tap">短くタップ<br><b>手動確認</b></span>
-            <span class="gesture gesture-drag">ドラッグ<br><b>位置を移動</b></span>
-            <span class="gesture gesture-hold">長押し<br><b>設定を開く</b></span>
-          </div>
-          <div>
-            <p class="eyebrow">ミニアイコンと設定</p>
-            <h2 id="control-title"><span>必要な時だけ</span>手元で。</h2>
-            <p class="lead">HUDを有効にすると表示されるミニアイコンから、現在のオファーを手動で確認できます。配達アプリのボタンは操作しません。</p>
-            <div class="setting-chips" aria-label="主な設定項目">
-              <span>HUD表示時間</span><span>車両</span><span>燃費・体重</span><span>評価基準</span><span>テーマ</span><span>音声読み上げ</span><span>HUDプレビュー</span>
+          </details>
+          <details class="glass-surface">
+            <summary>対応OS・対応端末・対応配達アプリは何ですか？</summary>
+            <div class="faq-answer">
+              <p>画面取得API（<code>AccessibilityService.takeScreenshot()</code>）の要件により、実用対象は <strong>Android 11（API 30）以降</strong> です（Android 11以降の実機で動作確認済み）。iPhoneには対応していません。現在対応している配達アプリは <strong>Uber Driver</strong> のみです。</p>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="privacy" data-scene="privacy" aria-labelledby="privacy-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">データ・ログ・画像の扱い</p>
-          <h2 id="privacy-title">通常処理は<span>端末内</span>。送信は利用者が選んだときだけ。</h2>
-          <p class="lead compact">どの情報が端末内に残り、どの操作で外部通信が起きるかを分けて説明します。</p>
-          <div class="detail-switcher" data-tabs>
-            <div class="tab-buttons" role="tablist" aria-label="データの扱い">
-              <button role="tab" id="privacy-tab-local" aria-selected="true" aria-controls="privacy-panel-local" tabindex="0">通常処理</button>
-              <button role="tab" id="privacy-tab-image" aria-selected="false" aria-controls="privacy-panel-image" tabindex="-1">確認用画像</button>
-              <button role="tab" id="privacy-tab-diagnostic" aria-selected="false" aria-controls="privacy-panel-diagnostic" tabindex="-1">診断送信</button>
-              <button role="tab" id="privacy-tab-update" aria-selected="false" aria-controls="privacy-panel-update" tabindex="-1">更新確認</button>
+          </details>
+          <details class="glass-surface">
+            <summary>オファーを自動で受諾・拒否する機能はありますか？</summary>
+            <div class="faq-answer">
+              <p>ありません。PikDro HUDは認知負荷を下げるための判断補助ツールであり、自動受諾・自動拒否・配達アプリのボタン自動タップは一切行いません。受諾可否の判断と操作は必ずご自身で行ってください。</p>
             </div>
-            <div class="tab-panels">
-              <section role="tabpanel" id="privacy-panel-local" aria-labelledby="privacy-tab-local" tabindex="0">
-                <span class="detail-kicker">端末内</span><h3>画面判定・文字読み取り・計算は端末内</h3>
-                <p>オファー候補のときだけ画面を取得し、必要な範囲に絞って文字を読み取ります。通常処理で生の画面全体を外部へ送りません。</p>
-              </section>
-              <section role="tabpanel" id="privacy-panel-image" aria-labelledby="privacy-tab-image" tabindex="0" hidden>
-                <span class="detail-kicker">確認用画像</span><h3>保存は初期状態でOFF</h3>
-                <p>保存をONにした場合だけ、金額、予定時間、距離が表示された範囲に絞って画像を保存します。利用者が確認・削除でき、診断データには含めません。</p>
-              </section>
-              <section role="tabpanel" id="privacy-panel-diagnostic" aria-labelledby="privacy-tab-diagnostic" tabindex="0" hidden>
-                <span class="detail-kicker">明示操作</span><h3>診断は「送信する」を押した場合だけ</h3>
-                <p>「送信する」を押すと、診断に必要な範囲へ限定した情報が送信されます。端末の状態に応じて、診断ログ、診断用画像、入力したコメントが含まれます。住所、店舗名、顧客情報などは入力しないでください。</p>
-              </section>
-              <section role="tabpanel" id="privacy-panel-update" aria-labelledby="privacy-tab-update" tabindex="0" hidden>
-                <span class="detail-kicker">アプリの更新</span><h3>ダウンロードは同意後、ファイルを確認してから案内</h3>
-                <p>アプリは更新情報を確認します。APKは利用者が選んだ後に取得し、公開された正規のファイルと一致することを確認してから、Android標準インストーラーを開きます。強制的に更新したり、利用者の操作なしにインストールしたりすることはありません。</p>
-              </section>
+          </details>
+          <details class="glass-surface">
+            <summary>「HUD有効化」をONにできない・HUDが出ないときは？</summary>
+            <div class="faq-answer">
+              <p>設定内の「権限設定」から「アクセシビリティ」と「他のアプリの上に表示」の両方がONになっているか確認してください（更新直後は一度アクセシビリティをOFF→ONに再接続すると改善する場合があります）。オファー画面以外や数値が確定できない画面では安全のためHUDを表示しません。実際のオファー画面でミニアイコンを短押しして手動確認もお試しください。</p>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="terms" data-scene="terms" aria-labelledby="terms-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">注意事項・利用条件</p>
-          <h2 id="terms-title">安全と、<span>ご自身の判断</span>を最優先に。</h2>
-          <div class="terms-grid">
-            <article><span class="term-icon">!</span><h3>走行中は操作しない</h3><p>画面を注視せず、道路状況、交通ルール、周囲の安全を最優先してください。</p></article>
-            <article><span class="term-icon">○</span><h3>判断補助ツール</h3><p>読み取りや計算結果の完全性は保証しません。オファーの判断と操作は利用者自身が行います。</p></article>
-            <article><span class="term-icon">×</span><h3>自動操作なし</h3><p>自動受諾・拒否、配達アプリのボタンの自動タップは行いません。</p></article>
-          </div>
-          <p class="affiliation">PikDro HUDはUber公式アプリではありません。Uber Technologies, Inc.および関連会社との提携、承認、後援、認定関係はありません。</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene-section" id="troubleshooting" data-scene="troubleshooting" aria-labelledby="trouble-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">トラブル対応</p>
-          <h2 id="trouble-title">困ったときは、<span>症状から</span>確認。</h2>
-          <div class="detail-switcher" data-tabs>
-            <div class="tab-buttons" role="tablist" aria-label="トラブルの症状">
-              <button role="tab" id="trouble-tab-start" aria-selected="true" aria-controls="trouble-panel-start" tabindex="0">ONにできない</button>
-              <button role="tab" id="trouble-tab-hud" aria-selected="false" aria-controls="trouble-panel-hud" tabindex="-1">HUDが出ない</button>
-              <button role="tab" id="trouble-tab-number" aria-selected="false" aria-controls="trouble-panel-number" tabindex="-1">数値がおかしい</button>
-              <button role="tab" id="trouble-tab-upload" aria-selected="false" aria-controls="trouble-panel-upload" tabindex="-1">診断送信できない</button>
+          </details>
+          <details class="glass-surface">
+            <summary>テスト配布（Demo版）の注意点と非公式免責について</summary>
+            <div class="faq-answer">
+              <p>本アプリは無料デモ版・現状有姿での提供であり、Uber Technologies, Inc.および関連会社の公式アプリ・提携アプリではありません。運転中・走行中の画面注視や操作は厳禁です。必ず停車中かつ安全な場所でご確認ください。</p>
             </div>
-            <div class="tab-panels">
-              <section role="tabpanel" id="trouble-panel-start" aria-labelledby="trouble-tab-start" tabindex="0"><h3>2つの権限を確認</h3><p>アクセシビリティサービスと「他のアプリの上に表示」を有効にし、設定直後に反映されない場合はアプリを開き直します。</p></section>
-              <section role="tabpanel" id="trouble-panel-hud" aria-labelledby="trouble-tab-hud" tabindex="0" hidden><h3>実際のオファー画面で手動確認</h3><p>HUD有効化の設定を確認し、実際のオファー画面でミニアイコンを短くタップします。オファーでない画面や、値を確定できない画面ではHUDを表示しない場合があります。</p></section>
-              <section role="tabpanel" id="trouble-panel-number" aria-labelledby="trouble-tab-number" tabindex="0" hidden><h3>画面上の3項目を確認</h3><p>Uber Driver側で金額、距離、予定時間が見えているか確認します。誤認識が疑われる場合は、HUDの値だけで判断しないでください。</p></section>
-              <section role="tabpanel" id="trouble-panel-upload" aria-labelledby="trouble-tab-upload" tabindex="0" hidden><h3>対応バージョンと接続を確認</h3><p>診断送信に対応したバージョンであることと、インターネット接続を確認してください。コメントには、住所、店舗名、顧客情報などの個人情報を入力しないでください。</p></section>
-            </div>
-          </div>
+          </details>
         </div>
       </div>
     </section>
 
-    <section class="scene-section" id="faq" data-scene="faq" aria-labelledby="faq-title">
-      <div class="scene-panel">
-        <div class="section-shell">
-          <p class="eyebrow">よくある質問</p>
-          <h2 id="faq-title"><span>導入前</span>に知っておきたいこと。</h2>
-          <div class="faq-grid">
-            <article><h3>iPhoneで使えますか？</h3><p>使えません。PikDro HUDはAndroid専用アプリです。</p></article>
-            <article><h3>料金はかかりますか？</h3><p>現在は無料ベータ版です。仕様、配布方法、提供期間は今後変更される場合があります。</p></article>
-            <article><h3>対応する配達アプリは？</h3><p>現在対応している配達アプリはUber Driverのみです。ほかの配達アプリには対応していません。</p></article>
-            <article><h3>オファーを自動で受諾・拒否できますか？</h3><p>できません。PikDro HUDは、自動受諾・自動拒否・配達アプリのボタン操作を行いません。オファーの判断と操作は利用者自身が行います。</p></article>
-            <article><h3>対応するAndroidは？</h3><p>Android 11以降が対象です。Pixel 7aで動作を確認していますが、すべてのAndroid端末での動作を保証するものではありません。</p></article>
-            <article><h3>画像やログは送信されますか？</h3><p>通常処理は端末内です。診断データは、利用者が明示的に送信操作をした場合に限って送信されます。</p></article>
-          </div>
-          <aside class="affiliation" id="download-security" aria-labelledby="download-security-title">
-            <h3 id="download-security-title">ダウンロード・インストール時の警告について</h3>
-            <p>ブラウザの「有害なファイルの可能性があります」と、Play Protectの「有害なアプリをブロックしました」の表示を確認しています。</p>
-            <p>PikDro HUDは、利用者が有効にした監視機能でオファーを読み取り、端末内でOCR・単価計算を行います。配達アプリの自動受諾・自動拒否・自動タップは行いません。診断送信と更新APKのダウンロードは、利用者の操作後に実行します。</p>
-            <p>公開APKの署名・SHA-256と実装差分を確認していますが、警告の原因は調査中です。安全性や警告の解除を保証するものではありません。警告が表示された際は内容を確認し、判断できない場合はインストールを中止してください。</p>
-          </aside>
+    <!-- ==================== 7. FINAL CTA ==================== -->
+    <section class="final-cta-section" id="download" aria-labelledby="final-cta-title">
+      <div class="section-shell final-cta-card glass-surface reveal-item parallax-layer" data-parallax="-0.1">
+        <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="76" height="76" loading="lazy" decoding="async">
+        <p class="eyebrow">READY FOR DELIVERY HUD</p>
+        <h2 id="final-cta-title">配達判断を、<span>より速く、より冷静に</span>。</h2>
+        <p class="final-lead">完全ローカル動作の単価HUD「PikDro HUD Demo」を今すぐ導入できます。</p>
+        <div class="hero-actions final-actions">
+          <a class="btn btn-primary" data-release-apk-link href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-16v8.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V4h1z"/></svg>
+            </span>
+            <span class="btn-text">
+              <strong>PikDro-HUD-demo.apk をダウンロード</strong>
+              <small data-release-final-meta>最新版 • Android 11以降</small>
+            </span>
+          </a>
+          <a class="btn btn-secondary glass-btn" href="https://github.com/shogot62/pikdro-hud-demo-release" target="_blank" rel="noopener noreferrer">
+            GitHubリポジトリを見る ↗
+          </a>
         </div>
-      </div>
-    </section>
-
-    <section class="scene-section final-section" id="download" data-scene="download" aria-labelledby="download-title">
-      <div class="scene-panel">
-        <div class="section-shell final-cta">
-          <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="96" height="96">
-          <p class="eyebrow">PikDro HUD</p>
-          <h2 id="download-title"><span>色と数字</span>で、<br>単価をすばやく確認。</h2>
-          <p class="lead compact">キロ単価・分単価・時給換算を、見やすいHUDにまとめて表示します。</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="https://github.com/shogot62/pikdro-hud-demo-release/releases/latest/download/PikDro-HUD-demo.apk"><span>APKを直接ダウンロード</span><small>Android 11以降・現在無料ベータ版</small></a>
-            <a class="button button-secondary" href="https://github.com/shogot62/pikdro-hud-demo-release">GitHubで詳細を確認</a>
-          </div>
-          <p class="safety-line">操作・確認は停車中または安全な場所で行ってください。</p>
-          <p class="download-note">警告が表示される場合は、<a href="#download-security">アプリの動作と確認状況</a>をご確認ください。</p>
-        </div>
+        <p class="final-safety">操作・確認は必ず停車中または安全な場所で行ってください。</p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div>
-      <a class="brand-link" href="#hero"><img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="32" height="32"><span>PikDro HUD</span></a>
-      <p>配達オファーの単価を端末内で計算する、Android向け判断補助HUD。</p>
+    <div class="section-shell footer-grid">
+      <div class="footer-brand">
+        <a class="brand-link" href="#hero">
+          <img src="./assets/app/icons/pikdro-hud-app-icon.png" alt="" width="30" height="30" loading="lazy" decoding="async">
+          <span class="brand-word">PikDro <strong>HUD</strong></span>
+        </a>
+        <p>Uber Driverオファーの単価を端末内OCRで算出するAndroid向け判断補助HUD。自動操作機能は搭載していません。</p>
+      </div>
+      <nav class="footer-links" aria-label="公開ドキュメント">
+        <a href="https://github.com/shogot62/pikdro-hud-demo-release/blob/main/docs/USAGE.md" target="_blank" rel="noopener noreferrer">使い方 (USAGE)</a>
+        <a href="https://github.com/shogot62/pikdro-hud-demo-release/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener noreferrer">プライバシー</a>
+        <a href="https://github.com/shogot62/pikdro-hud-demo-release/blob/main/docs/TERMS.md" target="_blank" rel="noopener noreferrer">利用条件</a>
+        <a href="https://github.com/shogot62/pikdro-hud-demo-release/blob/main/docs/TROUBLESHOOTING.md" target="_blank" rel="noopener noreferrer">トラブル対応</a>
+      </nav>
+      <p class="footer-legal">PikDro HUDはUber公式アプリではありません。&copy; 2026 PikDro HUD Demo Release.</p>
     </div>
-    <nav aria-label="フッターナビゲーション">
-      <a href="#privacy">データの扱い</a><a href="#terms">利用条件</a><a href="#troubleshooting">困ったとき</a><a href="#faq">FAQ</a>
-    </nav>
-    <p class="footer-note">非公式・非提携の判断補助ツールです。PikDro HUDは配達アプリを自動操作しません。</p>
   </footer>
 
-  <script src="./assets/js/site.js?v=20260727-3" defer></script>
+  <script src="./assets/data/release-meta.js?v=20261130-2" defer></script>
+  <script src="./assets/js/site.js?v=20261130-2" defer></script>
 </body>
 </html>
